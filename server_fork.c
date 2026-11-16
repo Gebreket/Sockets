@@ -8,6 +8,13 @@
 #include <signal.h>
 #include <sys/wait.h>
 
+volatile sig_atomic_t running = 1;
+
+void handle_sigint(int sig){
+    (void)sig;
+    running = 0;
+}
+
 void handle_sigchld(int sig){
     
     (void)sig;
@@ -69,10 +76,24 @@ int main(void)
 
     printf("Server waiting for clients...\n");
 
-    while (1) {
+    struct sigaction sa_int = {0};
+    sa_int.sa_handler = handle_sigint;
+    sigemptyset(&sa_int.sa_mask);
+    sa_int.sa_flags = 0;
+
+    if(sigaction(SIGINT, &sa_int, NULL) == -1){
+        perror("sigaction SIGINT");
+        close(server_fd);
+        return 1;
+    }
+
+    while (running) {
         client_fd = accept(server_fd, NULL, NULL);
 
         if (client_fd == -1) {
+            if(!running){
+                break;
+            }
             perror("accept");
             continue;
         }
@@ -92,6 +113,7 @@ int main(void)
             printf("Child process %d handling client\n", getpid());
 
             char buffer[1024];
+
             ssize_t n = read(client_fd, buffer, sizeof(buffer) - 1);
 
             if (n > 0) {
@@ -112,6 +134,10 @@ int main(void)
         
     }
 
+
+    printf("\nShutting down server...\n");
     close(server_fd);
+    printf("Server stopped.\n");
     return 0;
+
 }
