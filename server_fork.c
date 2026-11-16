@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,6 +6,16 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <signal.h>
+#include <sys/wait.h>
+
+void handle_sigchld(int sig){
+    
+    (void)sig;
+
+    while (waitpid(-1, NULL, WNOHANG) > 0){
+
+    }  
+}
 
 int main(void)
 {
@@ -42,7 +51,21 @@ int main(void)
     }
 
     // Automatically reap terminated child processes.
-    signal(SIGCHLD, SIG_IGN);
+    //signal(SIGCHLD, SIG_IGN);
+
+    struct sigaction sa = {0};
+    sa.sa_handler = handle_sigchld;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_RESTART;
+
+    if(sigaction(SIGCHLD, &sa, NULL) == -1){
+        perror("sigaction");
+        close(server_fd);
+        return 1;
+    }
+
+    signal(SIGCHLD, handle_sigchld);
+
 
     printf("Server waiting for clients...\n");
 
@@ -86,6 +109,7 @@ int main(void)
         // PARENT PROCESS
         close(client_fd);
         printf("Parent created child PID: %d\n", pid);
+        
     }
 
     close(server_fd);
