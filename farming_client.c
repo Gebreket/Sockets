@@ -38,8 +38,34 @@ int main(void)
 
     printf("Connected to server!\n");
 
-    write(client_fd, "Hello\n", 6);
-    write(client_fd, "World\n", 6);
+
+   while (1)
+    {
+        printf("Enter message: ");
+
+        char buffer[1024];
+
+        if (fgets(buffer, sizeof(buffer), stdin) == NULL)
+            break;
+
+        buffer[strcspn(buffer, "\n")] = '\0';
+
+        if (strcmp(buffer, "exit") == 0)
+            break;
+
+        strcat(buffer, "\n");
+
+        ssize_t n = write(client_fd, buffer, strlen(buffer));
+
+        if (n == -1) {
+            perror("write");
+            break;
+    }
+    }
+    
+    
+    // write(client_fd, "Hello\n", 6);
+    // write(client_fd, "World\n", 6);
 
     close(client_fd);
 
