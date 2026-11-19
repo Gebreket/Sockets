@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
+#include <string.h>
 
 int main(void)
 {
@@ -48,6 +49,22 @@ int main(void)
             inet_ntoa(client_address.sin_addr),
             ntohs(client_address.sin_port),
             buffer);
+
+        const char *response = "Message received!";
+
+        ssize_t m = sendto(server_fd, response, strlen(response), 0,
+        (struct sockaddr *)&client_address, len);
+
+
+        if (m == -1) {
+            perror("sendto");
+            close(server_fd);
+            return 1;
+        }
+
+        printf("Reply sent to client\n");
+
+        //printf("Sent %s back to client\n", buffer);
 
     }
 

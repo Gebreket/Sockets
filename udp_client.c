@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -28,20 +27,46 @@ int main(void)
         return 1;
     }
 
-    char *msg = "Hello from UDP client!";
+    while(1)
+    { 
+        char msg[1024];
 
-    ssize_t n = sendto(client_fd, msg, strlen(msg), 0,
-                       (struct sockaddr *)&server_address,
-                       sizeof(server_address));
+        printf("Enter message: ");
+        fgets(msg, sizeof(msg), stdin);
+        msg[strcspn(msg, "\n")] = '\0';
 
-    if (n == -1) {
-        perror("sendto");
-        close(client_fd);
-        return 1;
+         if (strcmp(msg, "exit") == 0)
+        {break;}
+
+        ssize_t n = sendto(client_fd, msg, strlen(msg), 0,
+                        (struct sockaddr *)&server_address,
+                        sizeof(server_address));
+
+       
+
+        if (n == -1) {
+            perror("sendto");
+            close(client_fd);
+            return 1;
+        }
+
+        printf("Sent %zd bytes to server\n", n);
+
+        char response[1024];
+        ssize_t received = recvfrom(client_fd, response, sizeof(response) - 1, 0, NULL, NULL);
+
+        if (received == -1) {
+            perror("recvfrom");
+            close(client_fd);
+            return 1;
+        }
+
+        response[received] = '\0';
+        printf("Server replied: %s\n", response);
+
     }
-
-    printf("Sent %zd bytes to server\n", n);
-
+    
     close(client_fd);
+
     return 0;
 }
